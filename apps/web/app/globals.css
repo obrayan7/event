@@ -173,6 +173,7 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 .legend { display: flex; flex-wrap: wrap; gap: 8px 22px; list-style: none; padding: 0; margin: 0 0 18px; font-size: 0.92rem; }
 .seatpicker { --seat: 32px; display: grid; gap: 20px; grid-template-columns: 1fr 300px; align-items: start; }
 .seatpicker .legend { grid-column: 1 / -1; margin-bottom: 0; }
+.plan-pick { grid-column: 1; min-width: 0; }
 .stage { grid-column: 1; text-align: center; letter-spacing: 0.3em; font-weight: 800; font-size: 0.8rem; color: var(--muted); border-top: 6px solid var(--ink); border-radius: 50% 50% 0 0 / 14px 14px 0 0; padding-top: 6px; margin-bottom: -8px; }
 .seatmap-scroll { grid-column: 1; overflow-x: auto; padding: 8px 0 12px; }
 .seatmap { display: grid; gap: 6px; width: max-content; min-width: 100%; justify-items: center; }
@@ -187,6 +188,7 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 .picked-box { grid-column: 2; grid-row: 2 / span 2; position: sticky; top: 16px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
 .picked-box h3 { font-family: var(--font-display); margin: 0 0 8px; font-size: 1.05rem; }
 .picked-list { list-style: none; padding: 0; margin: 0 0 8px; display: grid; gap: 6px; }
+.picked-list small { color: var(--muted); }
 .picked-list li { display: flex; justify-content: space-between; gap: 8px; align-items: center; font-size: 0.92rem; }
 .picked-list .x { min-height: 26px; padding: 0 8px; margin-left: 6px; font-size: 0.8rem; }
 .seat-chips { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 8px 0 0; }
@@ -450,3 +452,5 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   .reveal.pre { opacity: 1; transform: none; }
   .ticket, .ticket:hover { transform: none; }
 }
+
+/* ---------- Plan 2D de la salle ---------- */

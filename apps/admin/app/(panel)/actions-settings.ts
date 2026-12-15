@@ -4,7 +4,7 @@ import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { isValidBic, isValidIban, looksLikeIban, prisma, slugify } from "@rideau/db";
+import { VENUE_PLAN_KEYS, ensurePlanVenues, isValidBic, isValidIban, looksLikeIban, prisma, slugify } from "@rideau/db";
 import { requireAdmin } from "@/lib/auth";
 
 const back = (path: string, error: string): never => redirect(`${path}?error=${encodeURIComponent(error)}`);
@@ -17,6 +17,8 @@ const venueSchema = z.object({
   country: z.string().trim().length(2).toUpperCase().default("FR"),
   lat: z.string().optional().transform((v) => (v ? parseFloat(v.replace(",", ".")) : null)),
   lng: z.string().optional().transform((v) => (v ? parseFloat(v.replace(",", ".")) : null)),
+  // Plan 2D pré-enregistré : vide = aucun plan
+  planKey: z.string().optional().transform((v) => v || null).refine((v) => v === null || VENUE_PLAN_KEYS.includes(v), "Plan inconnu."),
 });
 
 function parseVenue(formData: FormData, path: string) {
@@ -32,6 +34,14 @@ export async function createVenue(formData: FormData) {
   await prisma.venue.create({ data: parseVenue(formData, "/lieux") });
   revalidatePath("/lieux");
   redirect("/lieux");
+}
+
+/** Ajoute les lieux pré-enregistrés (avec leur plan) qui manquent : idempotent. */
+export async function registerPresetVenues() {
+  await requireAdmin();
+  const added = await ensurePlanVenues(prisma);
+  revalidatePath("/lieux");
+  redirect(`/lieux?added=${added}`);
 }
 
 export async function updateVenue(id: string, formData: FormData) {

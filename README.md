@@ -374,7 +374,8 @@ Quand les tests sont concluants : suivez **[DEPLOIEMENT.md](DEPLOIEMENT.md)** (c
 - **Événements** : créer, modifier (titre, date, lieu, organisateur, description, images), publier / dépublier / archiver, **supprimer** (impossible si des billets ont été vendus : on archive alors l'événement).
 - **Mode de placement**, choisi à la création ou plus tard (tant qu'aucune commande n'existe) : *placement libre* ou *places numérotées*.
 - **Billets et catégories** : créer, **modifier le nom et le prix à tout moment**, ajuster les quantités, supprimer (si jamais commandés).
-- **Plan de salle** : générer des rangées, changer la catégorie (donc le prix) de chaque place, bloquer, supprimer.
+- **Plan de salle** : sur le plan du lieu, mettre des zones en vente avec une catégorie et un prix, puis modifier place par place (catégorie, bloquer, supprimer) ; pour un lieu sans plan, générer des rangées.
+- **Fréquentation** : le tableau de bord affiche le nombre de visiteurs du site (aujourd'hui, 7 et 30 jours), même sans commande.
 - **Commandes, virements, comptes bancaires, lieux, catégories, équipe, scanner** : voir les rubriques de l'admin.
 
 ### Places numérotées (plan de salle)
@@ -382,14 +383,19 @@ Chaque événement a un **mode de placement**, choisi par l'admin :
 - **Placement libre** : des quantités par catégorie (fosse, balcon…), comme avant ;
 - **Places numérotées** : le client **choisit ses places sur un plan** de la salle ; chaque place a sa catégorie, donc son prix.
 
-Mise en place (Admin → Événements → Modifier) :
-1. Dans *Informations*, mode de placement = **Places numérotées**, puis *Enregistrer*.
-2. *Catégories de places et prix* : créez vos catégories (ex. VIP 80 €, Orchestre 45 €, Balcon 30 €). Le prix se modifie à tout moment.
-3. *Plan de salle* → **Ajouter des rangées** : catégorie, lettre du premier rang, nombre de rangs, places par rang, allée éventuelle (ex. VIP, rang A, 2 rangs, 10 places → A1…A10 et B1…B10). Recommencez pour chaque zone.
-4. **Ajuster place par place** : cochez des places (une à une, par rang, ou toute une catégorie) puis *Changer la catégorie* (donc le prix), *Bloquer* (retirer de la vente : régie, visibilité réduite) ou *Supprimer*.
-5. Publiez l'événement.
+**Plans des lieux.** Six lieux sont pré-enregistrés avec leur plan de salle interactif (zones et places) : *Le Zénith*, *Co'Met - Arena d'Orléans*, *Le Théâtre à l'Italienne*, *Festival en plein air*, *Paris La Défense Arena - Nanterre* et *Le Stade de France - Saint-Denis*. Admin → **Lieux** → « Ajouter les lieux pré-enregistrés » (ou `npm run db:seed:venues`) les crée ; **renseignez ensuite l'adresse et la ville exactes** des lieux marqués « À compléter » (elles sont imprimées sur les billets, et l'événement ne peut pas être publié tant qu'elles manquent). Quand l'admin choisit un lieu dans un événement, **le plan de ce lieu s'affiche automatiquement** dans le formulaire, puis dans la section *Plan de salle* de l'événement.
 
-Côté client : un plan avec une couleur par catégorie, le prix de chaque place, les places prises grisées, jusqu'à 8 places par commande, réservées 15 minutes dans le panier. Le billet PDF indique la place choisie (ex. `A12`).
+Mise en place (Admin → Événements → Modifier) :
+1. Dans *Informations*, choisissez le lieu (son plan s'affiche) et le mode de placement = **Places numérotées**, puis *Enregistrer*.
+2. Section *Plan de salle* : **cliquez sur une ou plusieurs zones du plan** (Carré Or, Fosse, tribunes…), choisissez une catégorie existante ou **créez-en une avec son nom et son prix**, puis **Mettre en vente** : les places de ces zones sont créées automatiquement. *Retirer de la vente* supprime les places d'une zone (impossible si certaines sont vendues ou réservées). Les prix se modifient à tout moment dans *Catégories de places et prix*.
+3. **Ajuster place par place** : sélectionnez une zone, *Voir et modifier les places de cette zone*, cochez des places puis *Changer la catégorie* (donc le prix), *Bloquer* (retirer de la vente : régie, visibilité réduite) ou *Supprimer*.
+4. Publiez l'événement. Une zone non mise en vente apparaît « hors vente » sur le plan public.
+
+*Lieu sans plan* (ou événement créé avant les plans) : *Ajouter des rangées* (catégorie, lettre du premier rang, nombre de rangs, places par rang, allée éventuelle), comme auparavant.
+
+Côté client : le **plan du lieu**, avec une couleur par catégorie et le prix de chaque zone. Le client clique sur une zone, le plan s'en approche (on peut le déplacer et zoomer), il choisit ses places une à une ; les places prises sont grisées. Jusqu'à 8 places par commande, réservées 15 minutes dans le panier ; le total s'affiche avant d'ajouter au panier. Le billet PDF indique la place choisie (ex. `Tribune basse centre, rang A, place 12`, code `TB2 A12`). Le plan se commande aussi au clavier (Tab, flèches, Entrée/Espace).
+
+Limites : un événement ne peut pas dépasser **3 000 places** ; les plans sont des schémas de ces six salles (les zones « debout » comme la fosse sont découpées en places numérotées), pas des relevés exacts de leurs capacités réelles.
 
 Règles de sécurité : une place ne peut être réservée que par **un seul** acheteur à la fois (verrou en base) ; une place vendue ou réservée ne peut plus être modifiée ; le mode de placement ne peut plus changer dès qu'une commande existe. Après `npm run db:seed` sur une base vide, l'événement « Le Malade imaginaire » est fourni avec un plan de démonstration.
 
@@ -428,6 +434,7 @@ npm run admin:create -- vous@exemple.com "un-mot-de-passe-long-et-unique"
 | `npm run dev:web` / `npm run dev:admin` | Lance le site (3000) / l'admin (3001) |
 | `npm run db:push` | Crée/met à jour les tables (développement et tests) |
 | `npm run db:seed` | Données de démonstration + compte administrateur |
+| `npm run db:seed:venues` | Ajoute (sans doublon) les 6 lieux pré-enregistrés avec leur plan |
 | `npm run db:migrate -- --name init` | Crée une migration versionnée (production) |
 | `npm run typecheck` | Vérifie le code |
 | `npm run ticket:sample -w @rideau/web` | Génère un billet PDF d'exemple (`exemple-billets.pdf`) |

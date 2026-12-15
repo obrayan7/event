@@ -7,7 +7,8 @@ const KEY = "cookie-notice-v1";
 
 /**
  * Le site n'utilise que des cookies strictement nécessaires (session, panier) : pas de consentement requis,
- * mais l'information est affichée. Si des mesures d'audience ou de la publicité sont ajoutées plus tard,
+ * mais l'information est affichée. La mesure d'audience (VisitTracker) est anonyme et n'utilise AUCUN cookie ni stockage :
+ * elle ne change donc rien ici. Si des cookies d'audience tiers ou de la publicité sont ajoutés plus tard,
  * transformer ce bandeau en vrai recueil de consentement (accepter / refuser) avant de les charger.
  */
 export function CookieBanner() {

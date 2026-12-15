@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import { PrismaClient } from "@prisma/client";
 import { buildSeatGrid } from "../src/seats";
+import { ensurePlanVenues } from "../src/venue-presets";
 
 const prisma = new PrismaClient();
 
@@ -40,6 +41,8 @@ async function main() {
   for (const v of venues) {
     await prisma.venue.upsert({ where: { id: v.id }, update: {}, create: v });
   }
+  // Lieux pré-enregistrés avec leur plan 2D (Zénith, Co'Met, Théâtre à l'italienne, Festival, La Défense Arena, Stade de France)
+  await ensurePlanVenues(prisma);
 
   const cat = async (slug: string) => (await prisma.category.findUniqueOrThrow({ where: { slug } })).id;
 

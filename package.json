@@ -14,7 +14,8 @@
     "db:migrate": "dotenv -e .env -- npm run db:migrate -w @rideau/db --",
     "db:deploy": "dotenv -e .env -- npm run db:deploy -w @rideau/db",
     "admin:create": "dotenv -e .env -- npm run admin:create -w @rideau/db --",
-    "db:seed:prod": "dotenv -e .env -- npm run db:seed:prod -w @rideau/db"
+    "db:seed:prod": "dotenv -e .env -- npm run db:seed:prod -w @rideau/db",
+    "db:seed:venues": "dotenv -e .env -- npm run db:seed:venues -w @rideau/db"
   },
   "devDependencies": {
     "dotenv-cli": "^7.4.2",

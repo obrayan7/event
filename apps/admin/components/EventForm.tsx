@@ -1,11 +1,12 @@
 import { toParisInput } from "@/lib/time";
+import { VenueField, type VenueOption } from "./VenueField";
 
 type Option = { id: string; name: string };
 
 type Props = {
   action: (formData: FormData) => void | Promise<void>;
   categories: Option[];
-  venues: Option[];
+  venues: VenueOption[];
   submitLabel: string;
   showStatus?: boolean;
   defaults?: {
@@ -26,12 +27,7 @@ export function EventForm({ action, categories, venues, submitLabel, showStatus,
             {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </label>
-        <label>Lieu
-          <select name="venueId" defaultValue={defaults?.venueId} required>
-            <option value="">Choisir…</option>
-            {venues.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
-          </select>
-        </label>
+        <VenueField venues={venues} defaultVenueId={defaults?.venueId} defaultSeatingMode={defaults?.seatingMode} isNew={!defaults} />
       </div>
       <label>Date et heure <span className="hint">(heure de Paris)</span>
         <input type="datetime-local" name="startsAt" defaultValue={defaults ? toParisInput(defaults.startsAt) : undefined} required />
@@ -42,15 +38,6 @@ export function EventForm({ action, categories, venues, submitLabel, showStatus,
       <label>Description
         <textarea name="description" defaultValue={defaults?.description} required minLength={10} />
       </label>
-      {(
-        <label>Mode de placement
-          <select name="seatingMode" defaultValue={defaults?.seatingMode ?? "GENERAL"}>
-            <option value="GENERAL">Placement libre (quantités par catégorie)</option>
-            <option value="ASSIGNED">Places numérotées (le client choisit sa place sur un plan)</option>
-          </select>
-          <span className="hint">Modifiable tant qu'aucune commande n'existe pour cet événement.</span>
-        </label>
-      )}
       {showStatus && (
         <label>Statut
           <select name="status" defaultValue={defaults?.status ?? "DRAFT"}>

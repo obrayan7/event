@@ -64,6 +64,9 @@ ${todo} (identité et contact, y compris le contact du délégué à la protecti
 ## Données collectées
 Adresse e-mail, nom (facultatif), historique des commandes, données techniques de connexion. Les données de carte bancaire ne transitent jamais par nos serveurs : elles sont traitées par Stripe.
 
+## Mesure d'audience anonyme
+Le site compte le nombre de visiteurs et de pages vues, sans cookie ni traceur. Pour ne compter qu'une fois un même visiteur dans la journée, une empreinte irréversible est calculée à partir de l'adresse IP et du navigateur avec une clé qui change chaque jour : l'adresse IP n'est jamais enregistrée et l'empreinte ne permet ni d'identifier une personne ni de la reconnaître d'un jour à l'autre. Seuls des chiffres agrégés sont consultés. Conservation : 13 mois. Rien n'est enregistré si votre navigateur envoie le signal « Do Not Track ».
+
 ## Finalités et bases légales
 Exécution de la commande et émission des billets (contrat) ; gestion du compte client (contrat) ; obligations comptables et légales (obligation légale) ; sécurité et prévention de la fraude (intérêt légitime).
 
@@ -84,7 +87,7 @@ Ce site utilise uniquement des cookies strictement nécessaires à son fonctionn
 - **session** : maintient votre connexion à votre compte (30 jours maximum) ;
 - **cart** : mémorise votre panier et la réservation de vos places (1 heure).
 
-Aucun cookie publicitaire ni de mesure d'audience n'est déposé. Si cela change, votre consentement vous sera demandé au préalable.
+Aucun cookie publicitaire ni de mesure d'audience n'est déposé : la fréquentation du site est mesurée de façon anonyme, sans cookie (voir la politique de confidentialité). Si cela change, votre consentement vous sera demandé au préalable.
 
 Le prestataire de paiement (Stripe ou prestataire crypto) peut déposer ses propres cookies sur sa page de paiement.`,
   },

@@ -82,6 +82,8 @@ model Venue {
   country String  @default("FR")
   lat     Float?
   lng     Float?
+  /// Plan 2D pré-enregistré (clé de `VENUE_PLANS`, ex. « zenith ») : affiché automatiquement avec le lieu. Null = pas de plan.
+  planKey String?
   events  Event[]
 }
 
@@ -257,6 +259,8 @@ model Seat {
   /// Colonne d’affichage sur le plan (permet de laisser des allées)
   col          Int
   label        String
+  /// Zone du plan interactif du lieu (identifiant défini dans packages/db/src/plan/layouts.ts) ; null = plan en grille
+  zone         String?
   /// Place retirée de la vente (régie, visibilité réduite…)
   blocked      Boolean     @default(false)
   orderSeats   OrderSeat[]
@@ -264,6 +268,7 @@ model Seat {
 
   @@unique([eventId, label])
   @@index([eventId])
+  @@index([eventId, zone])
   @@index([ticketTypeId])
 }
 
@@ -278,4 +283,18 @@ model OrderSeat {
 
   @@unique([orderId, seatId])
   @@index([seatId])
+}
+
+/// Mesure d'audience anonyme, SANS cookie : une ligne par visiteur et par jour (heure de Paris).
+/// `visitorId` est une empreinte irréversible (adresse IP + navigateur + clé qui change chaque jour) : ni l'IP ni aucun
+/// identifiant n'est conservé, et la même personne n'est pas reconnaissable d'un jour à l'autre. Purgé après ~13 mois.
+model SiteVisit {
+  id        String   @id @default(cuid())
+  day       DateTime @db.Date
+  visitorId String
+  pageViews Int      @default(1)
+  createdAt DateTime @default(now())
+
+  @@unique([day, visitorId])
+  @@index([day])
 }
