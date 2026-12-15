@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { MAX_SEATS_PER_ORDER, categoryColors, formatDate, formatPrice, getEventBySlug, getSeatMap, imageVariant } from "@rideau/db";
+import { MAX_SEATS_PER_ORDER, categoryColors, formatDate, formatPrice, getEventBySlug, getPlanLayout, getSeatMap, imageVariant } from "@rideau/db";
 import { addSeatsToCart, addToCart } from "@/app/actions/cart";
 import { Cover } from "@/components/Cover";
+import { PlanPicker } from "@/components/PlanPicker";
 import { SeatPicker } from "@/components/SeatPicker";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +24,9 @@ export default async function EventPage({ params, searchParams }: { params: { sl
 
   const seated = event.seatingMode === "ASSIGNED";
   const seatMap = seated ? await getSeatMap(event.id) : [];
+  // Plan interactif du lieu (choisi automatiquement avec le lieu) ; les événements d'un ancien plan en grille gardent la grille
+  const planLayout = seated ? getPlanLayout(event.venue.planKey) : null;
+  const usePlan = !!planLayout && seatMap.length > 0 && seatMap.every((s) => s.zone);
   const colors = categoryColors(event.ticketTypes);
   const categories = event.ticketTypes
     .filter((t) => seatMap.some((s) => s.categoryId === t.id))
@@ -122,7 +126,17 @@ export default async function EventPage({ params, searchParams }: { params: { sl
       {seated && categories.length > 0 && (
         <section id="plan" className="seat-section" aria-labelledby="plan-title">
           <h2 id="plan-title">Choisissez vos places</h2>
-          <SeatPicker seats={seatMap} categories={categories} maxSeats={MAX_SEATS_PER_ORDER} action={addSeatsToCart.bind(null, event.slug)} />
+          {usePlan && planLayout ? (
+            <PlanPicker
+              planKey={planLayout.key}
+              seats={seatMap.map((s) => ({ id: s.id, zone: s.zone!, row: s.row, number: s.number, categoryId: s.categoryId, categoryName: s.categoryName, priceCents: s.priceCents, status: s.status }))}
+              categories={categories}
+              maxSeats={MAX_SEATS_PER_ORDER}
+              action={addSeatsToCart.bind(null, event.slug)}
+            />
+          ) : (
+            <SeatPicker seats={seatMap} categories={categories} maxSeats={MAX_SEATS_PER_ORDER} action={addSeatsToCart.bind(null, event.slug)} />
+          )}
         </section>
       )}
     </div>

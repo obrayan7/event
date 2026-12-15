@@ -315,6 +315,8 @@ function activeSeatFilter(excludeOrderId?: string): Prisma.OrderSeatWhereInput {
 
 export type SeatView = {
   id: string; label: string; row: string; number: number; col: number;
+  /** Zone du plan interactif du lieu (null pour un plan en grille). */
+  zone: string | null;
   categoryId: string; categoryName: string; priceCents: number;
   status: "available" | "taken" | "blocked";
 };
@@ -330,7 +332,7 @@ export async function getSeatMap(eventId: string): Promise<SeatView[]> {
   });
   return seats
     .map((s) => ({
-      id: s.id, label: s.label, row: s.row, number: s.number, col: s.col,
+      id: s.id, label: s.label, row: s.row, number: s.number, col: s.col, zone: s.zone,
       categoryId: s.ticketType.id, categoryName: s.ticketType.name, priceCents: s.ticketType.priceCents,
       status: s.blocked ? ("blocked" as const) : s.orderSeats.length > 0 ? ("taken" as const) : ("available" as const),
     }))

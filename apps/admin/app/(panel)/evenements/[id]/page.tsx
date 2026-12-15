@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { categoryColors, formatPrice, getSeatMap, imageVariant, prisma } from "@rideau/db";
+import { categoryColors, formatPrice, getPlanLayout, getSeatMap, imageVariant, prisma, venuePlanByKey } from "@rideau/db";
 import { EventForm } from "@/components/EventForm";
+import { PlanEditor } from "@/components/PlanEditor";
 import { SeatEditor } from "@/components/SeatEditor";
 import {
   addTicketType, deleteEvent, deleteImage, deleteTicketType, moveImage, setCover, updateEvent, updateImageAlt, updateTicketType, uploadImages,
 } from "../../actions";
-import { bulkSeats, generateSeats } from "../../seat-actions";
+import { applyZones, bulkSeats, generateSeats } from "../../seat-actions";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30; // traitement des images
@@ -23,10 +24,16 @@ export default async function EditEventPage({
     prisma.venue.findMany({ orderBy: { name: "asc" } }),
   ]);
   if (!event) notFound();
+  const venueOptions = venues.map((v) => ({ id: v.id, name: v.name, city: v.city, plan: venuePlanByKey(v.planKey) }));
   const seated = event.seatingMode === "ASSIGNED";
   const seatMap = seated ? await getSeatMap(event.id) : [];
   const colors = categoryColors(event.ticketTypes);
   const seatCategories = event.ticketTypes.map((t) => ({ id: t.id, name: t.name, priceCents: t.priceCents, color: colors[t.id] }));
+  // Plan interactif du lieu (zones + places) ; les places d'un ancien plan en grille (sans zone) restent éditables à part
+  const venuePlanKey = venues.find((v) => v.id === event.venueId)?.planKey;
+  const planLayout = seated ? getPlanLayout(venuePlanKey) : null;
+  const legacySeats = seatMap.filter((s) => !s.zone);
+  const usePlan = !!planLayout && legacySeats.length === 0;
   const seatStats = {
     total: seatMap.length,
     free: seatMap.filter((s) => s.status === "available").length,
@@ -56,7 +63,7 @@ export default async function EditEventPage({
         <EventForm
           action={updateEvent.bind(null, event.id)}
           categories={categories}
-          venues={venues}
+          venues={venueOptions}
           showStatus
           submitLabel="Enregistrer"
           defaults={{
@@ -68,7 +75,7 @@ export default async function EditEventPage({
 
       <section className="card" aria-labelledby="billets">
         <h2 id="billets">{seated ? "Catégories de places et prix" : "Types de billets"}</h2>
-        {seated && <p className="hint">Chaque catégorie a un nom et un prix (VIP, Orchestre, Balcon…). Créez-les ici, puis attribuez-les aux places dans le plan de salle ci-dessous : le client voit le prix de chaque place.</p>}
+        {seated && <p className="hint">Chaque catégorie a un nom et un prix (VIP, Orchestre, Balcon…). Créez-les ici, puis attribuez-les aux zones du plan de salle ci-dessous (vous pouvez aussi les créer directement depuis le plan) : le client voit le prix de chaque place.</p>}
         {event.ticketTypes.map((t) => (
           <details className="item" key={t.id}>
             <summary>
@@ -122,27 +129,52 @@ export default async function EditEventPage({
             <div className="stat"><b>{seatStats.taken}</b><span>vendues / réservées</span></div>
             <div className="stat"><b>{seatStats.blocked}</b><span>bloquées</span></div>
           </div>
-          {event.ticketTypes.length === 0 ? (
+          {usePlan && planLayout ? (
+            <>
+              <p className="hint">
+                Plan de salle du lieu. Cliquez sur une ou plusieurs zones (Carré Or, Fosse, tribunes…), choisissez une catégorie avec son prix — ou créez-la ici —
+                puis « Mettre en vente » : les places de ces zones apparaissent sur le site, où le client choisit sa place sur le même plan.
+                Une zone non mise en vente est affichée « hors vente » au public.
+              </p>
+              <PlanEditor
+                planKey={planLayout.key}
+                seats={seatMap.filter((s) => s.zone).map((s) => ({ id: s.id, zone: s.zone!, row: s.row, number: s.number, categoryId: s.categoryId, status: s.status }))}
+                categories={seatCategories}
+                applyAction={applyZones.bind(null, event.id)}
+                bulkAction={bulkSeats.bind(null, event.id)}
+              />
+            </>
+          ) : event.ticketTypes.length === 0 ? (
             <p>Créez d&apos;abord au moins une catégorie de places (nom et prix) ci-dessus.</p>
           ) : (
             <>
-              <h3 style={{ margin: "0 0 8px", fontSize: "1rem" }}>Ajouter des rangées de places</h3>
-              <p className="hint">Exemple : catégorie VIP, premier rang « A », 2 rangs, 10 places par rang → A1…A10 et B1…B10. L&apos;allée laisse un espace après la place indiquée.</p>
-              <form action={generateSeats.bind(null, event.id)} className="stack" style={{ maxWidth: "none" }}>
-                <div className="grid2">
-                  <label>Catégorie (prix)
-                    <select name="ticketTypeId" required defaultValue="">
-                      <option value="" disabled>Choisir…</option>
-                      {event.ticketTypes.map((t) => <option key={t.id} value={t.id}>{t.name} — {formatPrice(t.priceCents)}</option>)}
-                    </select>
-                  </label>
-                  <label>Premier rang (lettre) <input name="rowStart" maxLength={2} placeholder="A" required style={{ textTransform: "uppercase" }} /></label>
-                  <label>Nombre de rangs <input type="number" name="rows" min={1} max={26} defaultValue={3} required /></label>
-                  <label>Places par rang <input type="number" name="perRow" min={1} max={60} defaultValue={10} required /></label>
-                  <label>Allée après la place n° <span className="hint">(facultatif)</span><input type="number" name="gapAfter" min={0} max={60} placeholder="5" /></label>
-                </div>
-                <div><button type="submit">Ajouter ces places</button></div>
-              </form>
+              {planLayout && legacySeats.length > 0 && (
+                <p className="alert" role="status">
+                  Cet événement contient {legacySeats.length} place{legacySeats.length > 1 ? "s" : ""} d&apos;un ancien plan en grille. Pour utiliser le plan interactif du lieu,
+                  supprimez-les d&apos;abord (« Tout sélectionner » puis « Supprimer » ci-dessous) : le plan du lieu apparaîtra ensuite ici.
+                </p>
+              )}
+              {!planLayout && (
+                <>
+                  <h3 style={{ margin: "0 0 8px", fontSize: "1rem" }}>Ajouter des rangées de places</h3>
+                  <p className="hint">Ce lieu n&apos;a pas de plan interactif : composez la salle en rangées. Exemple : catégorie VIP, premier rang « A », 2 rangs, 10 places par rang → A1…A10 et B1…B10. L&apos;allée laisse un espace après la place indiquée.</p>
+                  <form action={generateSeats.bind(null, event.id)} className="stack" style={{ maxWidth: "none" }}>
+                    <div className="grid2">
+                      <label>Catégorie (prix)
+                        <select name="ticketTypeId" required defaultValue="">
+                          <option value="" disabled>Choisir…</option>
+                          {event.ticketTypes.map((t) => <option key={t.id} value={t.id}>{t.name} — {formatPrice(t.priceCents)}</option>)}
+                        </select>
+                      </label>
+                      <label>Premier rang (lettre) <input name="rowStart" maxLength={2} placeholder="A" required style={{ textTransform: "uppercase" }} /></label>
+                      <label>Nombre de rangs <input type="number" name="rows" min={1} max={26} defaultValue={3} required /></label>
+                      <label>Places par rang <input type="number" name="perRow" min={1} max={60} defaultValue={10} required /></label>
+                      <label>Allée après la place n° <span className="hint">(facultatif)</span><input type="number" name="gapAfter" min={0} max={60} placeholder="5" /></label>
+                    </div>
+                    <div><button type="submit">Ajouter ces places</button></div>
+                  </form>
+                </>
+              )}
 
               {seatMap.length > 0 && (
                 <>

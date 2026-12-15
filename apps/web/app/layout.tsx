@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Figtree, Fraunces } from "next/font/google";
 import Link from "next/link";
 import { CookieBanner } from "@/components/CookieBanner";
+import { VisitTracker } from "@/components/VisitTracker";
 import { getCart } from "@/lib/cart";
 import { getCustomer } from "@/lib/customer-auth";
 import { siteLogo, siteName } from "@/lib/site";
@@ -59,6 +60,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </div>
         </footer>
         <CookieBanner />
+        <VisitTracker />
       </body>
     </html>
   );

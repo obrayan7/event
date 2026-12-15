@@ -51,7 +51,9 @@ Créer les données de base et le premier administrateur :
 ```bash
 docker compose --env-file .env.production -f docker-compose.prod.yml run --rm migrate npm run db:seed
 ```
-(le seed ajoute aussi 4 événements de démonstration : à supprimer ou archiver depuis l'admin avant l'ouverture.)
+(le seed ajoute aussi 4 événements de démonstration : à supprimer ou archiver depuis l'admin avant l'ouverture, ainsi que les 6 lieux pré-enregistrés avec leur plan. **Complétez leur adresse et leur ville** dans Admin → Lieux avant de publier un événement.)
+
+> Base déjà en service avant l'ajout des plans interactifs et du compteur de visites : le schéma a de nouvelles colonnes/tables (`Venue.planKey`, `Seat.zone`, `SiteVisit`). Appliquez-les (`npm run db:push` ou une nouvelle migration), puis `npm run db:seed:venues` (ou le bouton « Ajouter les lieux pré-enregistrés » dans Admin → Lieux).
 
 Vérifier : `https://monsite.fr/api/health` et `https://admin.monsite.fr/api/health` doivent répondre `{"ok":true}`.
 

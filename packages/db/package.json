@@ -14,7 +14,8 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "admin:create": "tsx prisma/create-admin.ts",
-    "db:seed:prod": "tsx prisma/seed-production.ts"
+    "db:seed:prod": "tsx prisma/seed-production.ts",
+    "db:seed:venues": "tsx prisma/seed-venues.ts"
   },
   "dependencies": {
     "@prisma/client": "^5.22.0"

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { prisma } from "@rideau/db";
+import { prisma, venuePlanByKey } from "@rideau/db";
 import { EventForm } from "@/components/EventForm";
 import { createEvent } from "../../actions";
 
@@ -10,6 +10,7 @@ export default async function NewEventPage({ searchParams }: { searchParams: { e
     prisma.category.findMany({ orderBy: { name: "asc" } }),
     prisma.venue.findMany({ orderBy: { name: "asc" } }),
   ]);
+  const venueOptions = venues.map((v) => ({ id: v.id, name: v.name, city: v.city, plan: venuePlanByKey(v.planKey) }));
   return (
     <>
       <div className="row">
@@ -19,7 +20,7 @@ export default async function NewEventPage({ searchParams }: { searchParams: { e
       {searchParams.error && <p className="alert" role="alert">{searchParams.error}</p>}
       <div className="card">
         <p className="hint">L'événement est créé en brouillon. Vous ajouterez ensuite les images et les billets, puis vous le publierez.</p>
-        <EventForm action={createEvent} categories={categories} venues={venues} submitLabel="Créer le brouillon" />
+        <EventForm action={createEvent} categories={categories} venues={venueOptions} submitLabel="Créer le brouillon" />
       </div>
     </>
   );

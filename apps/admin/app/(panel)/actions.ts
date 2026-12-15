@@ -4,7 +4,7 @@ import { randomBytes } from "crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { prisma, slugify } from "@rideau/db";
+import { prisma, slugify, venueNeedsDetails } from "@rideau/db";
 import { requireAdmin } from "@/lib/auth";
 import { deleteImageFiles, saveImage } from "@/lib/images";
 import { parisToDate } from "@/lib/time";
@@ -54,7 +54,10 @@ export async function updateEvent(eventId: string, formData: FormData) {
   if (!parsed.success) fail(eventId, "Formulaire incomplet ou invalide.");
   const d = parsed.data;
 
-  const current = await prisma.event.findUniqueOrThrow({ where: { id: eventId }, select: { seatingMode: true } });
+  const current = await prisma.event.findUniqueOrThrow({ where: { id: eventId }, select: { seatingMode: true, venueId: true } });
+  if (d.venueId !== current.venueId && (await prisma.seat.count({ where: { eventId, zone: { not: null } } })) > 0) {
+    fail(eventId, "Le plan de salle contient déjà des places : chaque lieu a son propre plan. Retirez d'abord ces zones de la vente (section Plan de salle) avant de changer de lieu.");
+  }
   if (d.seatingMode !== current.seatingMode) {
     if ((await prisma.orderItem.count({ where: { ticketType: { eventId } } })) > 0) fail(eventId, "Des commandes existent déjà pour cet événement : le mode de placement ne peut plus être changé.");
     if (d.seatingMode === "GENERAL" && (await prisma.seat.count({ where: { eventId } })) > 0) fail(eventId, "Supprimez d'abord toutes les places du plan de salle avant de revenir au placement libre.");
@@ -66,6 +69,9 @@ export async function updateEvent(eventId: string, formData: FormData) {
       prisma.eventImage.count({ where: { eventId } }),
       prisma.ticketType.count({ where: { eventId } }),
     ]);
+    const venue = await prisma.venue.findUnique({ where: { id: d.venueId }, select: { address: true, city: true } });
+    if (!venue) fail(eventId, "Lieu introuvable.");
+    if (venueNeedsDetails(venue!)) fail(eventId, "L'adresse ou la ville du lieu est encore « À compléter » : renseignez-la dans Lieux avant de publier (elle s'imprime sur les billets).");
     if (images === 0) fail(eventId, "Ajoutez au moins une image (couverture) avant de publier.");
     if (tickets === 0) fail(eventId, "Ajoutez au moins un type de billet avant de publier.");
   }

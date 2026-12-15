@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { formatDate, formatPrice, prisma } from "@rideau/db";
+import { formatDate, formatPrice, getVisitStats, prisma } from "@rideau/db";
+import { VisitsCard } from "@/components/VisitsCard";
 
 export const dynamic = "force-dynamic";
 
@@ -7,7 +8,7 @@ const STATUS: Record<string, string> = { DRAFT: "Brouillon", PUBLISHED: "Publié
 
 export default async function EventsPage({ searchParams }: { searchParams: { deleted?: string } }) {
   const since = new Date(Date.now() - 30 * 864e5);
-  const [events, revenue, revenue30, paidOrders, ticketsSold, soldByType, toReview] = await Promise.all([
+  const [events, revenue, revenue30, paidOrders, ticketsSold, soldByType, toReview, visits, paidOrders30] = await Promise.all([
     prisma.event.findMany({
       orderBy: { startsAt: "desc" },
       include: { venue: true, category: true, ticketTypes: { select: { id: true, quantity: true } }, _count: { select: { images: true } } },
@@ -18,6 +19,9 @@ export default async function EventsPage({ searchParams }: { searchParams: { del
     prisma.ticket.count(),
     prisma.orderItem.groupBy({ by: ["ticketTypeId"], where: { order: { status: "PAID" } }, _sum: { quantity: true } }),
     prisma.payment.count({ where: { provider: "BANK_TRANSFER", status: "PROOF_SUBMITTED" } }),
+    // La fréquentation ne doit jamais empêcher d'afficher le tableau de bord (ex. table pas encore créée après une mise à jour)
+    getVisitStats().catch((e) => { console.error("[visites]", e); return null; }),
+    prisma.order.count({ where: { status: "PAID", paidAt: { gte: since } } }),
   ]);
   const sold = new Map(soldByType.map((r) => [r.ticketTypeId, r._sum.quantity ?? 0]));
   const fill = (e: (typeof events)[number]) => {
@@ -36,6 +40,12 @@ export default async function EventsPage({ searchParams }: { searchParams: { del
         <div className="stat"><strong>{ticketsSold}</strong><span>Billets émis</span></div>
         <Link href="/virements" className="stat" style={{ textDecoration: "none", color: "inherit", borderColor: toReview > 0 ? "var(--accent)" : undefined }}><strong>{toReview}</strong><span>Virements à vérifier</span></Link>
       </div>
+
+      {visits ? (
+        <VisitsCard visits={visits} paidOrders30={paidOrders30} />
+      ) : (
+        <p className="hint">Fréquentation indisponible pour le moment (vérifiez que la base est à jour : <code>npm run db:push</code>).</p>
+      )}
 
       <div className="row">
         <h1>Événements</h1>
